@@ -19,7 +19,7 @@ export async function removeBackgroundIfNeeded(input: Buffer, skip: boolean): Pr
   // @imgly's imageDecode reads blob.type for MIME detection;
   // wrap Buffer as Blob with correct MIME so it hits the right decode branch.
   const mime = detectMime(input);
-  const inputBlob = new Blob([input], { type: mime });
+  const inputBlob = new Blob([new Uint8Array(input)], { type: mime });
 
   const resultBlob = await removeBackground(inputBlob);
   return Buffer.from(await resultBlob.arrayBuffer());
