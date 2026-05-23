@@ -227,7 +227,9 @@ npm run test:update-golden
 
 ## 開發 workflow / 提交變更
 
-### 目前狀態：本地 git repo，尚未推到 GitHub
+### Remote 設定
+
+已連到 `git@github.com:TaichiS/product-compose.git`（main 分支）。
 
 ```bash
 # 看目前狀態
@@ -250,8 +252,31 @@ git add src/some-file.ts test/some-file.spec.ts
 # 5. Commit
 git commit -m "feat(module): 簡述變更"
 
-# 註：每次 commit 後不會自動推 GitHub，因為還沒設定 remote
+# 6. 推到 GitHub 備份
+git push
 ```
+
+### ⚠️ 給 AI Agent 的重要規則：push 前要先問
+
+**Commit 是本地動作，可以自己做；但 `git push` 是把變更推到公開 GitHub，必須先問使用者。**
+
+特別是以下情境，**一律先問再 push**：
+
+- 一次有 **多個檔案** 變更（>2 個檔案）
+- 新增了**圖框模板**（`frames/<new-name>/`）或**貼紙**（`stickers/*.png`）
+- 修改了**任何 spec / plan / README**
+- 修改了 `src/` 底下的程式碼
+- 修改了**測試**（包括 golden images）
+
+可以自己 push 而不問的情境（極少）：
+- 純 `out/` 內的 demo 輸出更新（但這個目錄被 gitignore，通常不會 push）
+- 使用者明確說「改完直接推」的當下指令範圍內
+
+建議的 push 詢問格式：
+
+> 「我做了以下變更：[列表]，跑過 `npm test` 全綠。是否推到 GitHub？」
+
+讓使用者有機會 review diff 後再放行。
 
 ### Commit 訊息格式
 
@@ -269,15 +294,37 @@ scopes: layout-loader, compositor, text-renderer, bg-removal, pipeline, cli, sid
 - `fix(fixtures): white subtitle on black border so visual diff is meaningful`
 - `refactor(layout-loader): move all imports to top of file`
 
-### 之後設好 GitHub remote 後
+### 哪些檔案會被 git 追蹤
+
+`.gitignore` 排除：`node_modules/`、`dist/`、`out/`、`*.tsbuildinfo`、`.DS_Store`、`*.log`。
+
+**會進 git 的**（即新增時記得 add + commit + push 才有備份）：
+- `frames/` — 新增的圖框模板會被追蹤
+- `stickers/` — 新增的貼紙會被追蹤
+- `samples/` — 範例素材會被追蹤
+- `fonts/` — 字型檔會被追蹤
+
+新增圖框 / 貼紙的標準流程：
 
 ```bash
-# 建好 GitHub repo（私有或公開），然後在本地：
-git remote add origin git@github.com:你的帳號/product-compose.git
-git push -u origin main
-```
+# 1. 設計師做好 frame.png 放進新目錄
+mkdir frames/BOSCH-eshop
+cp ~/Desktop/bosch-design.png frames/BOSCH-eshop/frame.png
 
-`.gitignore` 已經處理好 `node_modules/`、`dist/`、`out/`、`*.tsbuildinfo` 等，可以放心 push。
+# 2. 寫對應 layout.json（複製 M18-leadway 的當範本改）
+cp frames/M18-leadway/layout.json frames/BOSCH-eshop/layout.json
+# 編輯座標...
+
+# 3. 跑一次驗證
+node dist/cli.js --frame BOSCH-eshop --product samples/some.jpg --output /tmp/test.png
+
+# 4. 滿意後加入 git
+git add frames/BOSCH-eshop/
+git commit -m "feat(frames): add BOSCH-eshop template"
+
+# 5. 推到 GitHub 備份（AI agent：依上面規則先問使用者）
+git push
+```
 
 注意：`fonts/NotoSansTC-Bold.ttf` 是 17MB 的字型檔，**有**進 git。如果未來覺得太大，可以考慮：
 - 改放 Git LFS
