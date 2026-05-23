@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>產品疊圖工具 Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .sidebar {
+            width: 360px;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .sidebar h1 {
+            font-size: 24px;
+            margin-bottom: 16px;
+            color: #333;
+            font-weight: 700;
+        }
+
+        .sidebar h2 {
+            font-size: 16px;
+            margin: 20px 0 12px 0;
+            color: #555;
+            font-weight: 600;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 8px;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .control-group input[type="text"],
+        .control-group input[type="file"],
+        .control-group input[type="range"],
+        .control-group input[type="color"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .control-group input[type="file"] {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        .control-group input[type="color"] {
+            height: 45px;
+            cursor: pointer;
+        }
+
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .range-container input[type="range"] {
+            flex: 1;
+        }
+
+        .range-value {
+            min-width: 50px;
+            text-align: right;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 800px;
+            height: 800px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .element {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+        }
+
+        .element img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .element.white-box {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .frame-image {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .text-element {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            white-space: pre;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8);
+            padding: 4px;
+            z-index: 200;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #667eea;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: nwse-resize;
+            right: -6px;
+            bottom: -6px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .delete-handle {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: #ff4757;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            right: -12px;
+            top: -12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .delete-handle:hover {
+            background: #ee1b2b;
+            transform: scale(1.1);
+        }
+
+        .selected {
+            outline: 2px dashed #667eea;
+            outline-offset: 4px;
+        }
+
+        .hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #999;
+            font-size: 18px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .stats-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .stats-box .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .stats-box .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stats-box .stat-label {
+            font-weight: 600;
+        }
+
+        .stats-box .stat-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 16px 0;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px;
+            background: #f0f0f0;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .layer-control {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .layer-control .layer-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .layer-control button {
+            padding: 6px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .layer-control button:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sidebar">
+        <h1>🎨 產品疊圖工具 Pro</h1>
+
+        <div class="info-box">
+            <strong>⚡ 專業功能：</strong><br>
+            • 自動偵測產品邊界<br>
+            • 多圖層元件系統<br>
+            • 促銷貼圖＆裝飾元素
+        </div>
+
+        <h2>📦 基本設定</h2>
+
+        <div class="control-group">
+            <label for="productName">產品名稱</label>
+            <input type="text" id="productName" placeholder="例如：M18 JS-2000" value="M18 JS-2000">
+        </div>
+
+        <div class="control-group">
+            <label for="productImage">上傳產品圖片</label>
+            <input type="file" id="productImage" accept="image/*">
+        </div>
+
+        <div id="statsBox" class="stats-box" style="display:none;">
+            <div class="stat-item">
+                <span class="stat-label">圖片尺寸:</span>
+                <span class="stat-value" id="statSize">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">產品形狀:</span>
+                <span class="stat-value" id="statShape">-</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>自動偵測閾值</label>
+            <div class="range-container">
+                <input type="range" id="threshold" min="220" max="250" value="240">
+                <span class="range-value" id="thresholdValue">240</span>
+            </div>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="autoMode">🤖 自動</button>
+                <button class="toggle-btn" id="manualMode">✋ 手動</button>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>🎨 添加元件</h2>
+
+        <button class="btn btn-success" onclick="addWhiteBox()">➕ 白色方框</button>
+
+        <div class="control-group">
+            <label for="stickerUpload">上傳貼圖</label>
+            <input type="file" id="stickerUpload" accept="image/*">
+        </div>
+
+        <button class="btn btn-success btn-small" onclick="addPresetSticker()">🏷️ 新發售貼紙</button>
+
+        <div class="divider"></div>
+
+        <h2>✏️ 文字設定</h2>
+
+        <div class="control-group">
+            <label>文字大小</label>
+            <div class="range-container">
+                <input type="range" id="textSize" min="20" max="100" value="48">
+                <span class="range-value" id="textSizeValue">48px</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>文字顏色</label>
+            <input type="color" id="textColor" value="#333333">
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>📐 圖層順序</h2>
+
+        <div class="layer-control" id="layerControl" style="display:none;">
+            <div style="font-weight: 600; margin-bottom: 4px;">選中的元件</div>
+            <div class="layer-buttons">
+                <button onclick="moveLayerUp()">⬆️ 上移</button>
+                <button onclick="moveLayerDown()">⬇️ 下移</button>
+                <button onclick="moveLayerToTop()">⏫ 置頂</button>
+                <button onclick="moveLayerToBottom()">⏬ 置底</button>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn btn-success" onclick="autoPosition()">🎯 重新自動定位</button>
+        <button class="btn" onclick="downloadImage()">📥 下載成品</button>
+        <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空畫布</button>
+    </div>
+
+    <div class="workspace">
+        <div class="canvas-container" id="canvas">
+            <div class="hint" id="hint">👆 上傳產品圖片開始</div>
+        </div>
+    </div>
+
+    <!-- html2canvas 庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        let productImageElement = null;
+        let textElement = null;
+        let frameElement = null;
+        let elements = [];  // 儲存所有可操作的元件
+        let currentElement = null;
+        let isDragging = false;
+        let isResizing = false;
+        let startX, startY, startLeft, startTop, startWidth, startHeight;
+        let autoMode = true;
+        let currentBoundsData = null;
+        let elementIdCounter = 0;
+
+        function init() {
+            // Create frame
+            frameElement = document.createElement('img');
+            frameElement.src = 'S__90800241_transparent.png';
+            frameElement.className = 'frame-image';
+            document.getElementById('canvas').appendChild(frameElement);
+
+            // Create text
+            textElement = document.createElement('div');
+            textElement.className = 'text-element';
+            textElement.textContent = 'M18 JS-2000';
+            textElement.style.fontSize = '48px';
+            textElement.style.color = '#333333';
+            textElement.style.left = '50%';
+            textElement.style.top = '620px';
+            textElement.style.transform = 'translateX(-50%)';
+
+            const textHandle = document.createElement('div');
+            textHandle.className = 'resize-handle';
+            textElement.appendChild(textHandle);
+
+            document.getElementById('canvas').appendChild(textElement);
+            makeDraggable(textElement);
+            makeTextResizable(textElement, textHandle);
+
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            document.getElementById('productName').addEventListener('input', (e) => {
+                textElement.textContent = e.target.value;
+                const handle = textElement.querySelector('.resize-handle');
+                if (handle) textElement.appendChild(handle);
+            });
+
+            document.getElementById('productImage').addEventListener('change', handleImageUpload);
+            document.getElementById('stickerUpload').addEventListener('change', handleStickerUpload);
+
+            document.getElementById('textSize').addEventListener('input', (e) => {
+                const size = e.target.value;
+                textElement.style.fontSize = size + 'px';
+                document.getElementById('textSizeValue').textContent = size + 'px';
+            });
+
+            document.getElementById('textColor').addEventListener('input', (e) => {
+                textElement.style.color = e.target.value;
+            });
+
+            document.getElementById('threshold').addEventListener('input', (e) => {
+                document.getElementById('thresholdValue').textContent = e.target.value;
+            });
+
+            document.getElementById('autoMode').addEventListener('click', () => {
+                autoMode = true;
+                document.getElementById('autoMode').classList.add('active');
+                document.getElementById('manualMode').classList.remove('active');
+            });
+
+            document.getElementById('manualMode').addEventListener('click', () => {
+                autoMode = false;
+                document.getElementById('manualMode').classList.add('active');
+                document.getElementById('autoMode').classList.remove('active');
+            });
+        }
+
+        async function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                document.getElementById('hint').style.display = 'none';
+
+                if (productImageElement) {
+                    productImageElement.remove();
+                    const index = elements.indexOf(productImageElement);
+                    if (index > -1) elements.splice(index, 1);
+                }
+
+                const imageDataUrl = event.target.result;
+
+                if (autoMode) {
+                    await detectAndPosition(imageDataUrl);
+                } else {
+                    createProductElement(imageDataUrl, 500, 150, 180);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleStickerUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                addStickerElement(event.target.result, 150, 50, 150);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addWhiteBox() {
+            const box = document.createElement('div');
+            box.className = 'element white-box';
+            box.style.width = '200px';
+            box.style.height = '120px';
+            box.style.left = '300px';
+            box.style.top = '300px';
+            box.style.zIndex = '50';
+            box.textContent = '白色方框';
+            box.dataset.elementId = 'box-' + (elementIdCounter++);
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            box.appendChild(resizeHandle);
+
+            const deleteHandle = document.createElement('div');
+            deleteHandle.className = 'delete-handle';
+            deleteHandle.innerHTML = '×';
+            deleteHandle.onclick = (e) => {
+                e.stopPropagation();
+                removeElement(box);
+            };
+            box.appendChild(deleteHandle);
+
+            document.getElementById('canvas').insertBefore(box, frameElement);
+            elements.push(box);
+            makeDraggable(box);
+            makeResizable(box, resizeHandle);
+        }
+
+        function addPresetSticker() {
+            addStickerElement('new_sale.png', 600, 50, 150);
+        }
+
+        function addStickerElement(src, x, y, size) {
+            const sticker = document.createElement('div');
+            sticker.className = 'element';
+            sticker.style.width = size + 'px';
+            sticker.style.height = size + 'px';
+            sticker.style.left = x + 'px';
+            sticker.style.top = y + 'px';
+            sticker.style.zIndex = '60';
+            sticker.dataset.elementId = 'sticker-' + (elementIdCounter++);
+
+            const img = document.createElement('img');
+            img.src = src;
+            sticker.appendChild(img);
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            sticker.appendChild(resizeHandle);
+
+            const deleteHandle = document.createElement('div');
+            deleteHandle.className = 'delete-handle';
+            deleteHandle.innerHTML = '×';
+            deleteHandle.onclick = (e) => {
+                e.stopPropagation();
+                removeElement(sticker);
+            };
+            sticker.appendChild(deleteHandle);
+
+            document.getElementById('canvas').insertBefore(sticker, frameElement);
+            elements.push(sticker);
+            makeDraggable(sticker);
+            makeResizable(sticker, resizeHandle);
+        }
+
+        function removeElement(element) {
+            element.remove();
+            const index = elements.indexOf(element);
+            if (index > -1) elements.splice(index, 1);
+
+            if (currentElement === element) {
+                currentElement = null;
+                document.getElementById('layerControl').style.display = 'none';
+            }
+        }
+
+        async function detectAndPosition(imageDataUrl) {
+            const threshold = document.getElementById('threshold').value;
+            const hint = document.getElementById('hint');
+            hint.style.display = 'block';
+            hint.innerHTML = '🔍 偵測產品邊界中<span class="loading"></span>';
+
+            try {
+                const boundsData = await detectProductBounds(imageDataUrl, parseInt(threshold));
+                currentBoundsData = boundsData;
+                updateStats(boundsData);
+
+                const size = boundsData.suggested_display_size;
+                const x = boundsData.suggested_position.x;
+                const y = boundsData.suggested_position.y;
+
+                createProductElement(imageDataUrl, size, x, y);
+                hint.style.display = 'none';
+            } catch (error) {
+                console.error('偵測失敗:', error);
+                hint.innerHTML = '⚠️ 偵測失敗，使用預設位置';
+                setTimeout(() => {
+                    createProductElement(imageDataUrl, 500, 150, 180);
+                    hint.style.display = 'none';
+                }, 1500);
+            }
+        }
+
+        function detectProductBounds(imageDataUrl, threshold) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const data = imageData.data;
+
+                    let minX = canvas.width, minY = canvas.height;
+                    let maxX = 0, maxY = 0;
+                    let pixelCount = 0;
+
+                    for (let y = 0; y < canvas.height; y++) {
+                        for (let x = 0; x < canvas.width; x++) {
+                            const i = (y * canvas.width + x) * 4;
+                            const r = data[i];
+                            const g = data[i + 1];
+                            const b = data[i + 2];
+
+                            const distanceFromWhite = Math.sqrt(
+                                Math.pow(255 - r, 2) +
+                                Math.pow(255 - g, 2) +
+                                Math.pow(255 - b, 2)
+                            );
+
+                            if (r < threshold || g < threshold || b < threshold || distanceFromWhite > (255 - threshold)) {
+                                minX = Math.min(minX, x);
+                                minY = Math.min(minY, y);
+                                maxX = Math.max(maxX, x);
+                                maxY = Math.max(maxY, y);
+                                pixelCount++;
+                            }
+                        }
+                    }
+
+                    if (pixelCount === 0) {
+                        reject(new Error('未偵測到產品區域'));
+                        return;
+                    }
+
+                    const boundsWidth = maxX - minX + 1;
+                    const boundsHeight = maxY - minY + 1;
+                    const aspectRatio = boundsWidth / boundsHeight;
+                    const isTall = aspectRatio < 0.8;
+                    const isWide = aspectRatio > 1.2;
+
+                    const frameUsableArea = {
+                        x: 70,
+                        y: 105,
+                        width: 660,
+                        height: 591
+                    };
+
+                    const padding = 40;
+                    const targetWidth = frameUsableArea.width - padding * 2;
+                    const targetHeight = frameUsableArea.height - padding * 2;
+
+                    const scaleX = targetWidth / boundsWidth;
+                    const scaleY = targetHeight / boundsHeight;
+                    const suggestedScale = Math.min(scaleX, scaleY);
+
+                    const scaledWidth = boundsWidth * suggestedScale;
+                    const scaledHeight = boundsHeight * suggestedScale;
+
+                    const suggestedX = frameUsableArea.x + padding + (targetWidth - scaledWidth) / 2;
+                    const suggestedY = frameUsableArea.y + padding + (targetHeight - scaledHeight) / 2;
+
+                    const suggestedDisplaySize = Math.floor(Math.max(boundsWidth, boundsHeight) * suggestedScale);
+
+                    resolve({
+                        original_size: { width: canvas.width, height: canvas.height },
+                        bounds: { x: minX, y: minY, width: boundsWidth, height: boundsHeight },
+                        aspect_ratio: aspectRatio,
+                        is_tall: isTall,
+                        is_wide: isWide,
+                        suggested_scale: suggestedScale,
+                        suggested_display_size: suggestedDisplaySize,
+                        suggested_position: { x: Math.floor(suggestedX), y: Math.floor(suggestedY) },
+                        scaled_dimensions: { width: Math.floor(scaledWidth), height: Math.floor(scaledHeight) }
+                    });
+                };
+                img.onerror = reject;
+                img.src = imageDataUrl;
+            });
+        }
+
+        function updateStats(boundsData) {
+            document.getElementById('statsBox').style.display = 'block';
+            document.getElementById('statSize').textContent =
+                `${boundsData.original_size.width}×${boundsData.original_size.height}`;
+
+            let shape = '正方形 ⬜';
+            if (boundsData.is_tall) shape = '瘦高型 📏';
+            if (boundsData.is_wide) shape = '矮胖型 ↔️';
+            document.getElementById('statShape').textContent = shape;
+        }
+
+        function createProductElement(imageDataUrl, size, x, y) {
+            productImageElement = document.createElement('div');
+            productImageElement.className = 'element';
+            productImageElement.dataset.elementId = 'product';
+            productImageElement.dataset.isProduct = 'true';
+
+            if (currentBoundsData) {
+                productImageElement.style.width = currentBoundsData.scaled_dimensions.width + 'px';
+                productImageElement.style.height = currentBoundsData.scaled_dimensions.height + 'px';
+            } else {
+                productImageElement.style.width = size + 'px';
+                productImageElement.style.height = size + 'px';
+            }
+
+            productImageElement.style.left = x + 'px';
+            productImageElement.style.top = y + 'px';
+            productImageElement.style.zIndex = '10';
+
+            const img = document.createElement('img');
+            img.src = imageDataUrl;
+            productImageElement.appendChild(img);
+
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+            productImageElement.appendChild(handle);
+
+            document.getElementById('canvas').insertBefore(productImageElement, frameElement);
+            elements.push(productImageElement);
+
+            makeDraggable(productImageElement);
+            makeResizable(productImageElement, handle);
+        }
+
+        function autoPosition() {
+            if (!productImageElement || !currentBoundsData) {
+                alert('請先上傳產品圖片');
+                return;
+            }
+
+            const data = currentBoundsData;
+            productImageElement.style.width = data.scaled_dimensions.width + 'px';
+            productImageElement.style.height = data.scaled_dimensions.height + 'px';
+            productImageElement.style.left = data.suggested_position.x + 'px';
+            productImageElement.style.top = data.suggested_position.y + 'px';
+            productImageElement.style.transform = 'none';
+        }
+
+        function makeDraggable(element) {
+            element.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('resize-handle') ||
+                    e.target.classList.contains('delete-handle')) return;
+
+                isDragging = true;
+                currentElement = element;
+                element.classList.add('selected');
+
+                // 顯示圖層控制
+                if (element !== textElement) {
+                    document.getElementById('layerControl').style.display = 'block';
+                }
+
+                // 移除其他元素的選中狀態
+                document.querySelectorAll('.element, .text-element').forEach(el => {
+                    if (el !== element) el.classList.remove('selected');
+                });
+
+                const rect = element.getBoundingClientRect();
+                const container = document.getElementById('canvas').getBoundingClientRect();
+
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = rect.left - container.left;
+                startTop = rect.top - container.top;
+
+                e.preventDefault();
+            });
+        }
+
+        function makeResizable(element, handle) {
+            handle.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                currentElement = element;
+                element.classList.add('selected');
+
+                startX = e.clientX;
+                startY = e.clientY;
+                startWidth = element.offsetWidth;
+                startHeight = element.offsetHeight;
+
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        }
+
+        function makeTextResizable(element, handle) {
+            handle.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                currentElement = element;
+                element.classList.add('selected');
+
+                startX = e.clientX;
+                const currentSize = parseInt(window.getComputedStyle(element).fontSize);
+
+                const onMouseMove = (e) => {
+                    const deltaX = e.clientX - startX;
+                    const newSize = Math.max(20, Math.min(120, currentSize + deltaX / 2));
+                    element.style.fontSize = newSize + 'px';
+                    document.getElementById('textSize').value = newSize;
+                    document.getElementById('textSizeValue').textContent = Math.round(newSize) + 'px';
+                };
+
+                const onMouseUp = () => {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                    element.classList.remove('selected');
+                    isResizing = false;
+                };
+
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && currentElement) {
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+
+                currentElement.style.left = (startLeft + deltaX) + 'px';
+                currentElement.style.top = (startTop + deltaY) + 'px';
+                currentElement.style.transform = 'none';
+            } else if (isResizing && currentElement && currentElement.classList.contains('element')) {
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+                const delta = (deltaX + deltaY) / 2;
+
+                const aspectRatio = startWidth / startHeight;
+                const newWidth = Math.max(50, startWidth + delta);
+                const newHeight = newWidth / aspectRatio;
+
+                currentElement.style.width = newWidth + 'px';
+                currentElement.style.height = newHeight + 'px';
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            isResizing = false;
+        });
+
+        // 點擊空白處取消選中
+        document.getElementById('canvas').addEventListener('click', (e) => {
+            if (e.target.id === 'canvas' || e.target.classList.contains('frame-image')) {
+                document.querySelectorAll('.element, .text-element').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                currentElement = null;
+                document.getElementById('layerControl').style.display = 'none';
+            }
+        });
+
+        function moveLayerUp() {
+            if (!currentElement) return;
+            const currentZ = parseInt(currentElement.style.zIndex) || 0;
+            currentElement.style.zIndex = currentZ + 1;
+        }
+
+        function moveLayerDown() {
+            if (!currentElement) return;
+            const currentZ = parseInt(currentElement.style.zIndex) || 0;
+            currentElement.style.zIndex = Math.max(1, currentZ - 1);
+        }
+
+        function moveLayerToTop() {
+            if (!currentElement) return;
+            currentElement.style.zIndex = 90;
+        }
+
+        function moveLayerToBottom() {
+            if (!currentElement) return;
+            currentElement.style.zIndex = 5;
+        }
+
+        function clearAll() {
+            if (!confirm('確定要清空畫布嗎？這將刪除所有元件（產品圖除外）。')) return;
+
+            elements.forEach(el => {
+                if (!el.dataset.isProduct) {
+                    el.remove();
+                }
+            });
+            elements = elements.filter(el => el.dataset.isProduct);
+            currentElement = null;
+            document.getElementById('layerControl').style.display = 'none';
+        }
+
+        async function downloadImage() {
+            const canvas = document.getElementById('canvas');
+
+            // 儲存當前狀態
+            const selectedElements = [];
+            const handles = [];
+
+            // 1. 移除所有選中狀態（虛線邊框）
+            document.querySelectorAll('.element, .text-element').forEach(el => {
+                if (el.classList.contains('selected')) {
+                    selectedElements.push(el);
+                    el.classList.remove('selected');
+                }
+            });
+
+            // 2. 隱藏所有調整把手和刪除按鈕
+            document.querySelectorAll('.resize-handle, .delete-handle').forEach(handle => {
+                if (handle.style.display !== 'none') {
+                    handles.push(handle);
+                    handle.style.display = 'none';
+                }
+            });
+
+            // 3. 隱藏提示文字
+            const hint = document.getElementById('hint');
+            const hintDisplay = hint.style.display;
+            hint.style.display = 'none';
+
+            try {
+                // 4. 使用 html2canvas 截圖
+                const capturedCanvas = await html2canvas(canvas, {
+                    backgroundColor: '#ffffff',
+                    scale: 2, // 提高解析度
+                    logging: false,
+                    useCORS: false,  // 改為 false
+                    allowTaint: false,  // 改為 false
+                    foreignObjectRendering: true  // 使用 foreignObject 渲染模式
+                });
+
+                // 5. 轉換為下載連結（改用 toDataURL）
+                const dataUrl = capturedCanvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+                const productName = document.getElementById('productName').value.replace(/[^a-zA-Z0-9]/g, '_') || 'product';
+                link.download = `${productName}_${timestamp}.png`;
+                link.href = dataUrl;
+                link.click();
+
+            } catch (error) {
+                console.error('下載失敗:', error);
+                alert('下載失敗，請檢查控制台錯誤訊息。\n\n錯誤：' + error.message);
+            } finally {
+                // 6. 恢復原本的狀態
+                selectedElements.forEach(el => el.classList.add('selected'));
+                handles.forEach(handle => handle.style.display = '');
+                hint.style.display = hintDisplay;
+            }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>
