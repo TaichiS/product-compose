@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { z } from "zod";
 
 const ImageSlotSchema = z.object({
@@ -67,9 +69,6 @@ export function parseLayout(input: unknown): Layout {
   }
   return parsed;
 }
-
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 
 export type LoadedFrame = {
   layout: Layout;
