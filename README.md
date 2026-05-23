@@ -8,14 +8,14 @@
 
 ## 用一張圖看 demo
 
-`out/M18-JS2000-demo.png` 是首次 E2E demo 的結果：用 `frames/M18-leadway/frame.png` 圖框、`M18_JS2000-0--Hero_1.webp` 產品照（紅底→自動去背）、`stickers/new-sale.png` 貼紙、和「M18 JS-2000 起動電源」副標題合成。
+`out/M18-JS2000-demo.png` 是首次 E2E demo 的結果：用 `frames/M18-leadway/frame.png` 圖框、`samples/M18_JS2000-0--Hero_1.webp` 產品照（紅底→自動去背）、`stickers/new-sale.png` 貼紙、和「M18 JS-2000 起動電源」副標題合成。
 
 整個過程一行指令：
 
 ```bash
 node dist/cli.js \
   --frame M18-leadway \
-  --product M18_JS2000-0--Hero_1.webp \
+  --product samples/M18_JS2000-0--Hero_1.webp \
   --subtitle "M18 JS-2000 起動電源" \
   --sticker new-sale \
   --output out/M18-JS2000-demo.png
@@ -55,7 +55,7 @@ npm test
 ```bash
 node dist/cli.js \
   --frame M18-leadway \
-  --product M18_JS2000-0--Hero_1.webp \
+  --product samples/M18_JS2000-0--Hero_1.webp \
   --subtitle "測試" \
   --sticker new-sale \
   --output /tmp/test.png

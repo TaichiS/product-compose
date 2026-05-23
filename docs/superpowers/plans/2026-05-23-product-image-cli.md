@@ -121,8 +121,8 @@ Expected: 安裝完成，無錯誤。`node_modules/` 出現。
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true,
@@ -136,6 +136,8 @@ Expected: 安裝完成，無錯誤。`node_modules/` 出現。
   "exclude": ["node_modules", "dist", "test"]
 }
 ```
+
+> **重要**：所有 src 內的 import 必須帶 `.js` 副檔名（如 `import { foo } from "./util.js"`），這是 NodeNext 模式的硬性要求。後續 task 的程式碼範例已遵循。
 
 - [ ] **Step 0.5: 建 vitest.config.ts**
 
