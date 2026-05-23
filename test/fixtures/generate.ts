@@ -28,7 +28,7 @@ async function main() {
           product: { x: 100, y: 100, w: 200, h: 200, fit: "contain" },
           subtitle: {
             x: 20, y: 350, w: 360, font: "NotoSansTC-Bold",
-            size: 28, color: "#000000", align: "left", autoFit: true,
+            size: 28, color: "#FFFFFF", align: "left", autoFit: true,
           },
         },
       },
