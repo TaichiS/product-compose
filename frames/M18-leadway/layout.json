@@ -3,10 +3,10 @@
   "frame": "frame.png",
   "slots": {
     "product": {
-      "x": 100,
-      "y": 200,
-      "w": 600,
-      "h": 400,
+      "x": 120,
+      "y": 170,
+      "w": 560,
+      "h": 380,
       "fit": "contain",
       "anchor": "center"
     },
@@ -17,12 +17,12 @@
       "h": 130
     },
     "subtitle": {
-      "x": 100,
-      "y": 130,
-      "w": 600,
+      "x": 410,
+      "y": 105,
+      "w": 330,
       "font": "NotoSansTC-Bold",
       "size": 32,
-      "color": "#222222",
+      "color": "#FFFFFF",
       "align": "left",
       "autoFit": true
     }

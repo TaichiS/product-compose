@@ -8,18 +8,25 @@
 
 ## 用一張圖看 demo
 
-`out/M18-JS2000-demo.png` 是首次 E2E demo 的結果：用 `frames/M18-leadway/frame.png` 圖框、`samples/M18_JS2000-0--Hero_1.webp` 產品照（紅底→自動去背）、`stickers/new-sale.png` 貼紙、和「M18 JS-2000 起動電源」副標題合成。
+`out/M18-JS2000-demo.png` 是 E2E demo 的結果：用 `frames/M18-leadway/frame.png` 圖框、`samples/M18_JS2000-0--Hero_1.webp` 產品照、`stickers/new-sale.png` 貼紙、和「M18 JS-2000 起動電源」副標題合成。
 
-整個過程一行指令：
+兩個步驟（推薦路線 B，產品圖最突出）：
 
 ```bash
+# 1. Python 預處理：去背 + 緊密裁切
+uv run scripts/preprocess.py samples/M18_JS2000-0--Hero_1.webp /tmp/tight.png --padding 8
+
+# 2. Node CLI 合成
 node dist/cli.js \
   --frame M18-leadway \
-  --product samples/M18_JS2000-0--Hero_1.webp \
+  --product /tmp/tight.png \
   --subtitle "M18 JS-2000 起動電源" \
   --sticker new-sale \
+  --skip-bg \
   --output out/M18-JS2000-demo.png
 ```
+
+如果不想多裝 Python，也可以走 CLI 內建去背的單步路線（見下方「兩種去背工作流」一節）。
 
 ---
 
@@ -62,6 +69,49 @@ node dist/cli.js \
 
 # 應輸出："OK: /tmp/test.png"
 ```
+
+---
+
+## 兩種去背工作流
+
+CLI 本身整合了 `@imgly/background-removal-node`（快速但**保留原圖 padding**，產品可能視覺上偏小）。如果產品需要更突出，建議走「**外部 Python preprocess**」路線——多一步、但效果好得多。
+
+### 路線 A：CLI 內建去背（一步搞定）
+
+```bash
+node dist/cli.js \
+  --frame M18-leadway \
+  --product samples/photo.jpg \
+  --subtitle "..." \
+  --output out/result.png
+```
+
+產品填 slot 約 70%（取決於原圖 padding 比例）。
+
+### 路線 B：Python 預處理（推薦）
+
+先用 `scripts/preprocess.py` 做「去背 + 緊密裁切」，再用 `--skip-bg` 餵給 CLI：
+
+```bash
+# 1. 預處理（首次會下載 ~176MB 的 u2net 模型到 ~/.u2net/）
+uv run scripts/preprocess.py samples/photo.jpg /tmp/tight.png --padding 8
+
+# 2. 合成
+node dist/cli.js \
+  --frame M18-leadway \
+  --product /tmp/tight.png \
+  --subtitle "..." \
+  --skip-bg \
+  --output out/result.png
+```
+
+預處理步驟：
+1. 用 `rembg`（U²-Net ONNX 模型）去背
+2. 找出非透明像素的緊密邊界（bbox）
+3. 裁切到該邊界加上 `--padding` 像素的留白
+4. 輸出透明 PNG
+
+需要 `uv`（macOS：`brew install uv`），第一次跑會自動安裝 `rembg` + `pillow` 依賴（uv inline script metadata）。
 
 ---
 
@@ -360,7 +410,8 @@ image_process/
 │   └── NotoSansTC-Bold.ttf       # 實際是 OTF，副檔名沿用
 │
 ├── scripts/
-│   └── prefetch-models.js        # 預下載 @imgly 模型
+│   ├── prefetch-models.js        # 預下載 @imgly 模型
+│   └── preprocess.py             # Python 去背 + 緊密裁切（uv inline deps）
 │
 ├── test/
 │   ├── fixtures/                 # 測試素材（小尺寸 fake assets）
