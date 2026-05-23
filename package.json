@@ -2,6 +2,9 @@
   "name": "product-compose",
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "bin": {
     "product-compose": "dist/cli.js"
   },
