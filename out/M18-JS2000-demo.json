@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "timestamp": "2026-05-23T10:13:55.703Z",
+  "tool_version": "0.1.0",
+  "cli_args": {
+    "frame": "M18-leadway",
+    "product": "M18_JS2000-0--Hero_1.webp",
+    "sticker": "new-sale",
+    "subtitle": "M18 JS-2000 起動電源",
+    "output": "out/M18-JS2000-demo.png",
+    "skip_bg": false
+  },
+  "resolved_paths": {
+    "frame_png": "frames/M18-leadway/frame.png",
+    "layout_json": "frames/M18-leadway/layout.json",
+    "sticker": "stickers/new-sale.png"
+  },
+  "warnings": []
+}
