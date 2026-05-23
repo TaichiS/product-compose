@@ -67,3 +67,35 @@ export function parseLayout(input: unknown): Layout {
   }
   return parsed;
 }
+
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+export type LoadedFrame = {
+  layout: Layout;
+  frameBuffer: Buffer;
+};
+
+export async function loadFrame(name: string, framesRoot = "frames"): Promise<LoadedFrame> {
+  const dir = join(framesRoot, name);
+  const layoutPath = join(dir, "layout.json");
+
+  let raw: string;
+  try {
+    raw = await readFile(layoutPath, "utf8");
+  } catch (e) {
+    throw new Error(`cannot read layout.json at ${layoutPath}: ${(e as Error).message}`);
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (e) {
+    throw new Error(`invalid JSON in ${layoutPath}: ${(e as Error).message}`);
+  }
+
+  const layout = parseLayout(json);
+  const framePath = join(dir, layout.frame);
+  const frameBuffer = await readFile(framePath);
+  return { layout, frameBuffer };
+}
